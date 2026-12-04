@@ -69,6 +69,7 @@ function toProject(r: Row): ProjectSite {
     geofenceRadius: r.geofence_radius ?? 150,
     autoClockOut: r.auto_clock_out ?? true,
     timezone: r.timezone ?? undefined,
+    autoCloseTime: r.auto_close_time ? String(r.auto_close_time).slice(0, 5) : undefined,
   };
 }
 
@@ -86,6 +87,7 @@ function fromProject(p: ProjectSite): Row {
     auto_clock_out: p.autoClockOut ?? true,
     // Left out while unknown so saves keep working before the column is added
     ...(p.timezone !== undefined ? { timezone: p.timezone } : {}),
+    ...(p.autoCloseTime !== undefined ? { auto_close_time: p.autoCloseTime } : {}),
   };
 }
 

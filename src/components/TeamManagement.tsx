@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { Employee, ProjectSite, contractTypeLabel, contractTypeBadge } from '../types';
 import { SiteMapPicker } from './SiteMapPicker';
+import { formatWallTime } from '../utils/timezone';
 
 interface TeamManagementProps {
   currentUser: Employee;
@@ -51,7 +52,7 @@ const AVATAR_COLORS = [
 
 const RADIUS_PRESETS = [50, 100, 150, 300, 500, 1000];
 
-// Site time zones; forgotten shifts are closed at 5 pm local time of the site
+// Site time zones; forgotten shifts are closed at the site's close time, local to the site
 const SITE_TIMEZONES = [
   { value: 'Australia/Sydney', label: 'Sydney (NSW / ACT)' },
   { value: 'Australia/Brisbane', label: 'Brisbane (QLD)' },
@@ -61,6 +62,13 @@ const SITE_TIMEZONES = [
   { value: 'Australia/Darwin', label: 'Darwin (NT)' },
   { value: 'Australia/Perth', label: 'Perth (WA)' },
 ];
+
+// Auto close options: every 15 minutes from 12:00 to 11:30 pm
+const CLOSE_TIME_OPTIONS = Array.from({ length: 47 }, (_, i) => {
+  const minutes = 12 * 60 + i * 15;
+  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+});
+const DEFAULT_CLOSE_TIME = '17:00';
 
 const EMP_VIEW_MODE_KEY = 'cpr_clock_employees_view_v1';
 
@@ -154,6 +162,8 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
   const [projActive, setProjActive] = useState<boolean>(true);
   // Undefined until the timezone column exists in the database (the field stays hidden until then)
   const [projTimezone, setProjTimezone] = useState<string | undefined>(undefined);
+  // Same: undefined until the auto_close_time column exists
+  const [projCloseTime, setProjCloseTime] = useState<string | undefined>(undefined);
   const [isCapturingGps, setIsCapturingGps] = useState(false);
   const [gpsCaptureStatus, setGpsCaptureStatus] = useState<string | null>(null);
   const [isGeocoding, setIsGeocoding] = useState(false);
@@ -179,6 +189,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
     setProjAutoClockOut(true);
     setProjActive(true);
     setProjTimezone(projects.some((p) => p.timezone !== undefined) ? 'Australia/Sydney' : undefined);
+    setProjCloseTime(projects.some((p) => p.autoCloseTime !== undefined) ? DEFAULT_CLOSE_TIME : undefined);
     setGpsCaptureStatus(null);
     setGeocodeStatus(null);
     setShowProjectModal(true);
@@ -196,6 +207,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
     setProjAutoClockOut(proj.autoClockOut !== false);
     setProjActive(proj.active !== false);
     setProjTimezone(proj.timezone);
+    setProjCloseTime(proj.autoCloseTime);
     setGpsCaptureStatus(null);
     setGeocodeStatus(null);
     setShowProjectModal(true);
@@ -348,6 +360,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
           client: projClient.trim(),
           active: projActive,
           timezone: projTimezone ?? existing.timezone,
+          autoCloseTime: projCloseTime ?? existing.autoCloseTime,
           latitude: lat,
           longitude: lon,
           geofenceRadius: projRadius,
@@ -362,6 +375,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
         client: projClient.trim(),
         active: projActive,
         ...(projTimezone !== undefined ? { timezone: projTimezone } : {}),
+        ...(projCloseTime !== undefined ? { autoCloseTime: projCloseTime } : {}),
         latitude: lat,
         longitude: lon,
         geofenceRadius: projRadius,
@@ -1631,7 +1645,31 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                     ))}
                   </select>
                   <p className="text-xs text-slate-600 mt-1 font-medium">
-                    Shifts nobody clocks out of are closed at 5 pm in this time zone.
+                    Shift times at this site are shown and closed in this time zone.
+                  </p>
+                </div>
+              )}
+
+              {projCloseTime !== undefined && (
+                <div>
+                  <label htmlFor="siteCloseTime" className="text-xs font-bold text-slate-900 block mb-1">
+                    Auto Close Time
+                  </label>
+                  <select
+                    id="siteCloseTime"
+                    value={projCloseTime}
+                    onChange={(e) => setProjCloseTime(e.target.value)}
+                    className="w-full bg-white border-2 border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-blue-600 cursor-pointer"
+                  >
+                    {!CLOSE_TIME_OPTIONS.includes(projCloseTime) && <option value={projCloseTime}>{formatWallTime(projCloseTime)}</option>}
+                    {CLOSE_TIME_OPTIONS.map((t) => (
+                      <option key={t} value={t}>
+                        {formatWallTime(t)}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-xs text-slate-600 mt-1 font-medium">
+                    Shifts nobody clocks out of are closed at this time (site local time) and marked for review.
                   </p>
                 </div>
               )}

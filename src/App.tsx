@@ -349,6 +349,19 @@ export default function App() {
     });
   };
 
+  // The signed-in worker's own open shift and its site, for the geofence watch below
+  const ownShift = useMemo(
+    () => (currentUser ? entries.find((e) => e.employeeId === currentUser.id && e.status === 'active') : undefined),
+    [entries, currentUser?.id]
+  );
+  const ownShiftSite = ownShift
+    ? projects.find((p) => p.id === (currentUser?.activeProjectId || ownShift.projectId))
+    : undefined;
+
+  // The watch below lives as long as the shift; it calls the latest clock-out (fresh state) through this ref
+  const handleClockOutRef = useRef(handleClockOut);
+  handleClockOutRef.current = handleClockOut;
+
   // Background monitoring: if employee is clocked in and site has geofence with autoClockOut
   useEffect(() => {
     if (!currentUser || currentUser.status !== 'clocked_in') {
@@ -356,14 +369,10 @@ export default function App() {
       return;
     }
 
-    const currentShift = entries.find(
-      (e) => e.employeeId === currentUser.id && e.status === 'active'
-    );
+    const currentShift = ownShift;
     if (!currentShift) return;
 
-    const currentSite = projects.find(
-      (p) => p.id === (currentUser.activeProjectId || currentShift.projectId)
-    );
+    const currentSite = ownShiftSite;
 
     if (
       !currentSite ||
@@ -385,7 +394,7 @@ export default function App() {
         currentSite.longitude!
       );
 
-      // GPS jumps: only precise readings count, and several in a row over at least a minute
+      // Only precise readings count: far away clocks out at once, near the edge it is confirmed first
       const { streak, left } = trackGeofenceExit(
         outsideRef.current,
         currentShift.id,
@@ -399,7 +408,7 @@ export default function App() {
 
       isAutoClockingOutRef.current = true;
       sound.playGeofenceAlert();
-      handleClockOut(
+      handleClockOutRef.current(
         currentUser.id,
         `[AUTOMATIC GEOFENCE CLOCK-OUT] Employee detected ${dist}m from the site (allowed radius: ${currentSite.geofenceRadius}m)`,
         loc,
@@ -421,7 +430,17 @@ export default function App() {
     return () => {
       unwatch();
     };
-  }, [currentUser?.status, currentUser?.id, currentUser?.activeProjectId, entries, projects]);
+    // Restarting the GPS watch delays detection, so only restart when the shift or its geofence changes
+  }, [
+    currentUser?.status,
+    currentUser?.id,
+    ownShift?.id,
+    ownShiftSite?.id,
+    ownShiftSite?.latitude,
+    ownShiftSite?.longitude,
+    ownShiftSite?.geofenceRadius,
+    ownShiftSite?.autoClockOut,
+  ]);
 
   // Manual entry submission
   const handleAddManualEntry = (entry: Omit<TimeEntry, 'id'>) => {

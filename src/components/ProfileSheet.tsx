@@ -4,12 +4,12 @@ import { Employee, contractTypeBadge, contractTypeLabel } from '../types';
 import {
   DEFAULT_REMINDER_TIME,
   enableReminders,
-  formatReminderTime,
   getReminderState,
   ReminderState,
   setReminderTime,
 } from '../utils/push';
 import { captureCurrentLocation, getLocationPermission } from '../utils/geo';
+import { formatWallTime } from '../utils/timezone';
 import { isAppleDevice, LocationHelpSteps, StopAskingSteps } from './LocationHelpSteps';
 
 interface ProfileSheetProps {
@@ -22,8 +22,8 @@ type LocationState = 'checking' | 'on' | 'off' | 'not_set';
 
 const roleLabel = { admin: 'Admin', manager: 'Manager', employee: 'Employee' } as const;
 
-// Every 15 minutes from 12:00 to 4:45 pm (shifts close on their own at 5 pm)
-const REMINDER_OPTIONS = Array.from({ length: 20 }, (_, i) => {
+// Every 15 minutes from 12:00 to 8:45 pm; it only goes out if it is before the site's auto close time
+const REMINDER_OPTIONS = Array.from({ length: 36 }, (_, i) => {
   const minutes = 12 * 60 + i * 15;
   return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 });
@@ -153,7 +153,8 @@ export const ProfileSheet: React.FC<ProfileSheetProps> = ({ employee, onClose, o
               {reminder && <StatusChip on={reminder === 'on'} label={reminder === 'on' ? 'On' : 'Off'} />}
             </div>
             <p className="text-xs text-slate-600">
-              A notification at {formatReminderTime(remindAt)} (site time) if you're still clocked in.
+              A notification at {formatWallTime(remindAt)} (site time) if you're still clocked in. It must be before
+              your site closes shifts automatically.
             </p>
             <div className="flex items-center gap-2">
               <label htmlFor="reminder-time" className="text-xs font-bold text-slate-800">
@@ -166,10 +167,10 @@ export const ProfileSheet: React.FC<ProfileSheetProps> = ({ employee, onClose, o
                 disabled={timeStatus === 'saving'}
                 className="bg-white border-2 border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-900 focus:outline-none focus:border-blue-600 cursor-pointer disabled:opacity-60"
               >
-                {!REMINDER_OPTIONS.includes(remindAt) && <option value={remindAt}>{formatReminderTime(remindAt)}</option>}
+                {!REMINDER_OPTIONS.includes(remindAt) && <option value={remindAt}>{formatWallTime(remindAt)}</option>}
                 {REMINDER_OPTIONS.map((t) => (
                   <option key={t} value={t}>
-                    {formatReminderTime(t)}
+                    {formatWallTime(t)}
                   </option>
                 ))}
               </select>

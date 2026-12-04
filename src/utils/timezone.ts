@@ -48,3 +48,9 @@ export function zonedToIso(date: string, time: string, timeZone: string): string
   }
   return new Date(guess).toISOString();
 }
+
+// 'HH:MM' (24 h) → '3:30 pm'
+export function formatWallTime(time: string): string {
+  const [h, m] = time.split(':').map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
+}
