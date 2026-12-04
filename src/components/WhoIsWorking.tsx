@@ -22,6 +22,8 @@ interface WhoIsWorkingProps {
   entries: TimeEntry[];
   onSelectEmployeeForPunch: (employee: Employee) => void;
   onGoToPunchTab: () => void;
+  // Opens Team & Sites on the sites list
+  onGoToSites?: () => void;
 }
 
 const VIEW_MODE_KEY = 'cpr_clock_team_view_v1';
@@ -33,6 +35,7 @@ export const WhoIsWorking: React.FC<WhoIsWorkingProps> = ({
   entries,
   onSelectEmployeeForPunch,
   onGoToPunchTab,
+  onGoToSites,
 }) => {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'clocked_in' | 'clocked_out'>('all');
@@ -223,9 +226,16 @@ export const WhoIsWorking: React.FC<WhoIsWorkingProps> = ({
         </span>
       </div>
 
-      {/* Top Header & Summary Stats */}
+      {/* Top Header & Summary Stats (the first three filter the list below) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-        <div className="bg-white border border-slate-200 p-4 rounded-2xl flex flex-col justify-between shadow-xs">
+        <button
+          type="button"
+          onClick={() => setStatusFilter('all')}
+          aria-pressed={statusFilter === 'all'}
+          className={`text-left bg-white border p-4 rounded-2xl flex flex-col justify-between shadow-xs transition-all cursor-pointer hover:shadow-md ${
+            statusFilter === 'all' ? 'border-slate-800 ring-2 ring-slate-800/20' : 'border-slate-200'
+          }`}
+        >
           <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">
             Total Team
           </span>
@@ -233,9 +243,16 @@ export const WhoIsWorking: React.FC<WhoIsWorkingProps> = ({
             {employees.length}
           </div>
           <span className="text-xs text-slate-500 font-medium mt-1">Registered employees</span>
-        </div>
+        </button>
 
-        <div className="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl flex flex-col justify-between shadow-xs">
+        <button
+          type="button"
+          onClick={() => setStatusFilter('clocked_in')}
+          aria-pressed={statusFilter === 'clocked_in'}
+          className={`text-left bg-emerald-50 border p-4 rounded-2xl flex flex-col justify-between shadow-xs transition-all cursor-pointer hover:shadow-md ${
+            statusFilter === 'clocked_in' ? 'border-emerald-600 ring-2 ring-emerald-600/30' : 'border-emerald-200'
+          }`}
+        >
           <span className="text-xs font-bold text-emerald-900 uppercase tracking-wider flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 animate-pulse" />
             On Shift
@@ -244,9 +261,16 @@ export const WhoIsWorking: React.FC<WhoIsWorkingProps> = ({
             {clockedInCount}
           </div>
           <span className="text-xs text-emerald-800 font-medium mt-1">Currently working</span>
-        </div>
+        </button>
 
-        <div className="bg-white border border-slate-200 p-4 rounded-2xl flex flex-col justify-between shadow-xs">
+        <button
+          type="button"
+          onClick={() => setStatusFilter('clocked_out')}
+          aria-pressed={statusFilter === 'clocked_out'}
+          className={`text-left bg-white border p-4 rounded-2xl flex flex-col justify-between shadow-xs transition-all cursor-pointer hover:shadow-md ${
+            statusFilter === 'clocked_out' ? 'border-slate-600 ring-2 ring-slate-600/25' : 'border-slate-200'
+          }`}
+        >
           <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">
             Off Shift
           </span>
@@ -254,9 +278,14 @@ export const WhoIsWorking: React.FC<WhoIsWorkingProps> = ({
             {clockedOutCount}
           </div>
           <span className="text-xs text-slate-500 font-medium mt-1">No active shift</span>
-        </div>
+        </button>
 
-        <div className="bg-blue-50 border border-blue-200 p-4 rounded-2xl flex flex-col justify-between shadow-xs">
+        <button
+          type="button"
+          onClick={onGoToSites}
+          disabled={!onGoToSites}
+          className="text-left bg-blue-50 border border-blue-200 p-4 rounded-2xl flex flex-col justify-between shadow-xs transition-all enabled:cursor-pointer enabled:hover:shadow-md disabled:cursor-default"
+        >
           <span className="text-xs font-bold text-blue-900 uppercase tracking-wider flex items-center gap-1.5">
             <Building2 className="w-4 h-4 text-blue-700" />
             CPR Sites
@@ -265,7 +294,7 @@ export const WhoIsWorking: React.FC<WhoIsWorkingProps> = ({
             {projects.length}
           </div>
           <span className="text-xs text-blue-800 font-medium mt-1">Work sites</span>
-        </div>
+        </button>
       </div>
 
       {/* Filter and Search Bar */}

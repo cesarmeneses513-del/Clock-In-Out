@@ -39,6 +39,8 @@ interface TeamManagementProps {
   onUpdateProject?: (proj: ProjectSite) => void;
   onDeleteProject: (id: string) => void;
   onResetData: () => void;
+  // Which list opens first (the "CPR Sites" card on On Shift opens the sites)
+  initialSubTab?: 'employees' | 'projects';
 }
 
 const AVATAR_COLORS = [
@@ -90,8 +92,9 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
   onUpdateProject,
   onDeleteProject,
   onResetData,
+  initialSubTab,
 }) => {
-  const [activeSubTab, setActiveSubTab] = useState<'employees' | 'projects'>('employees');
+  const [activeSubTab, setActiveSubTab] = useState<'employees' | 'projects'>(initialSubTab ?? 'employees');
 
   // Employee list search & filters (Admin / Manager)
   const [empSearch, setEmpSearch] = useState('');

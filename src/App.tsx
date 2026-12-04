@@ -63,6 +63,7 @@ export default function App() {
   const [activeProjectId, setActiveProjId] = useState<string>(() => getActiveProjectId());
 
   const [currentTab, setCurrentTab] = useState<ViewTab>('punch');
+  const [teamSubTab, setTeamSubTab] = useState<'employees' | 'projects'>('employees');
   const [showManualEntryModal, setShowManualEntryModal] = useState<boolean>(false);
   const [showProfile, setShowProfile] = useState(false);
 
@@ -236,6 +237,7 @@ export default function App() {
   // Switch tab; going to the punch tab always returns to the signed-in user's own card
   const handleSelectTab = (tab: ViewTab) => {
     if (tab === 'punch') setActiveEmpId('');
+    if (tab === 'team_projects') setTeamSubTab('employees');
     setCurrentTab(tab);
   };
 
@@ -652,6 +654,14 @@ export default function App() {
               setCurrentTab('punch');
             }}
             onGoToPunchTab={() => handleSelectTab('punch')}
+            onGoToSites={
+              currentUser.systemRole === 'employee'
+                ? undefined
+                : () => {
+                    setTeamSubTab('projects');
+                    setCurrentTab('team_projects');
+                  }
+            }
           />
         )}
 
@@ -681,6 +691,7 @@ export default function App() {
             onUpdateProject={handleUpdateProject}
             onDeleteProject={handleDeleteProject}
             onResetData={reload}
+            initialSubTab={teamSubTab}
           />
         )}
       </main>
