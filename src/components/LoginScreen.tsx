@@ -215,6 +215,11 @@ export const LoginScreen: React.FC = () => {
         setActivateError(
           'This email already has a password. Please sign in.'
         );
+      } else if (error.code === 'over_email_send_rate_limit' || error.status === 429) {
+        // Supabase's built-in email service only sends a few emails per hour for the whole company
+        setActivateError(
+          'Too many accounts are being activated right now. Please try again in an hour, or ask your CPR administrator to activate your account.'
+        );
       } else {
         setActivateError(
           `Could not activate the account: ${error.message}`
@@ -252,8 +257,8 @@ export const LoginScreen: React.FC = () => {
     setIsSendingReset(false);
     if (error) {
       setResetError(
-        error.status === 429
-          ? 'Too many requests. Please wait a few minutes and try again.'
+        error.code === 'over_email_send_rate_limit' || error.status === 429
+          ? 'Too many emails are being sent right now. Please try again in an hour, or ask your CPR administrator.'
           : `Could not send the email: ${error.message}`
       );
       return;
