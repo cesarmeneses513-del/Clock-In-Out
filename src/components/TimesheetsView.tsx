@@ -519,11 +519,6 @@ export const TimesheetsView: React.FC<TimesheetsViewProps> = ({
                       {/* Date */}
                       <td className="py-3.5 px-4 font-mono font-semibold whitespace-nowrap text-slate-900">
                         {formatShortDate(entry.date)}
-                        {entry.isManual && (
-                          <span className="ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300">
-                            Manual
-                          </span>
-                        )}
                       </td>
 
                       {/* Employee (visible if admin/manager) */}
