@@ -117,9 +117,13 @@ export const TimesheetsView: React.FC<TimesheetsViewProps> = ({
       outIso,
       reviewEntry.breakPeriods
     );
+    // A corrected clock-out time no longer matches where the phone was when it was recorded
+    const outChanged =
+      !reviewEntry.clockOutTime || Math.abs(new Date(reviewEntry.clockOutTime).getTime() - clockOut.getTime()) >= 60_000;
     onUpdateEntry({
       ...reviewEntry,
       ...(site ? { projectId: site.id, projectName: site.name } : {}),
+      ...(outChanged ? { locationOut: undefined } : {}),
       date: dateInZone(clockIn, timeZone),
       clockInTime: inIso,
       clockOutTime: outIso,
